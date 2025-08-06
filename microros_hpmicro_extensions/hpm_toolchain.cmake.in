@@ -12,9 +12,17 @@ set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_C_COMPILER @CMAKE_C_COMPILER@)
 set(CMAKE_CXX_COMPILER @CMAKE_CXX_COMPILER@)
 
-set(CMAKE_C_FLAGS_INIT "@CFLAGS@" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_INIT "@CXXFLAGS@" CACHE STRING "" FORCE)
+set(CMAKE_C_FLAGS_INIT "-std=c11 -DCLOCK_MONOTONIC=0 @CFLAGS@" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_INIT "-std=c++14 -DCLOCK_MONOTONIC=0 @CXXFLAGS@" CACHE STRING "" FORCE)
+
+set(include_path "@INCLUDE_PATH@")
 
 include_directories(
-        "@BUILD_CONFIG_DIR@"
+        ${include_path}/inc
+        ${include_path}/lib/include
+        ${include_path}/lib/include/FreeRTOS_POSIX
+        ${include_path}/lib/include/FreeRTOS_POSIX/sys
+        ${include_path}/lib/include/private
+        ${include_path}/lib/FreeRTOS-Plus-POSIX
+        ${include_path}/lib/FreeRTOS-Plus-POSIX/include
     )

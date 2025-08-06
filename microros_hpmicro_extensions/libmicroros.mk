@@ -20,9 +20,9 @@ hpm_toolchain: $(EXTENSIONS_DIR)/hpm_toolchain.cmake.in
 	cat $(EXTENSIONS_DIR)/hpm_toolchain.cmake.in | \
 		sed "s/@CMAKE_C_COMPILER@/$(subst /,\/,$(CC))/g" | \
 		sed "s/@CMAKE_CXX_COMPILER@/$(subst /,\/,$(CXX))/g" | \
-		sed "s/@CFLAGS@/$(subst /,\/,$(CFLAGS_INTERNAL))/g" | \
-		sed "s/@CXXFLAGS@/$(subst /,\/,$(CXXFLAGS_INTERNAL))/g" | \
-		sed "s/@BUILD_CONFIG_DIR@/$(subst /,\/,$(BUILD_DIR)/inc)/g" \
+		sed "s/@CFLAGS@/$(subst /,\/,$(CFLAGS))/g" | \
+		sed "s/@CXXFLAGS@/$(subst /,\/,$(CXXFLAGS))/g" | \
+		sed "s/@INCLUDE_PATH@/$(subst /,\/,$(INCLUDE_PATH))/g" \
 		> $(EXTENSIONS_DIR)/hpm_toolchain.cmake
 
 colcon_compile: hpm_toolchain
@@ -40,6 +40,10 @@ colcon_compile: hpm_toolchain
 		-DCMAKE_BUILD_TYPE=$(BUILD_TYPE) \
 		-DCMAKE_TOOLCHAIN_FILE=$(TOOLCHAIN) \
 		-DCMAKE_VERBOSE_MAKEFILE=ON; \
+
+get_package_names:
+	@cd $(UROS_DIR); \
+	colcon list | awk '{print $$1}' | awk -v d=";" '{s=(NR==1?s:s d)$$0}END{print s}'
 
 libmicroros: colcon_compile
 	mkdir -p $(UROS_DIR)/libmicroros; cd $(UROS_DIR)/libmicroros; \
