@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 HPMicro
+ * Copyright (c) 2023 HPMicro
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -20,25 +20,40 @@
  * See http://www.freertos.org/a00110.html.
  */
 
-#include "board.h"
+#include "hpm_soc.h"
 
+/* USE HPM_MCHTMR_BASE ADDRESS */
+#if (portasmHAS_MTIME == 0)
+#define configMTIME_BASE_ADDRESS                (0)
+#define configMTIMECMP_BASE_ADDRESS             (0)
+#else
 #define configMTIME_BASE_ADDRESS                (HPM_MCHTMR_BASE)
 #define configMTIMECMP_BASE_ADDRESS             (HPM_MCHTMR_BASE + 8UL)
+#endif
+
+/* When USE_SYSCALL_INTERRUPT_PRIORITY is set, interrupts whose priority is higher than configMAX_SYSCALL_INTERRUPT_PRIORITY
+   will not be delayed by anything FreeRTOS do. */
+#if defined (USE_SYSCALL_INTERRUPT_PRIORITY) && USE_SYSCALL_INTERRUPT_PRIORITY
+#ifndef configMAX_SYSCALL_INTERRUPT_PRIORITY
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY  4
+#endif
+#endif
 
 #define configUSE_PREEMPTION                    1
 #define configCPU_CLOCK_HZ                      ((uint32_t) 24000000)
 #define configTICK_RATE_HZ                      ((TickType_t) 1000)
-#define configMAX_PRIORITIES                    (7)
+#define configMAX_PRIORITIES                    (32)
 #define configMINIMAL_STACK_SIZE                (256)
 #define configMAX_TASK_NAME_LEN                 16
 #define configUSE_16_BIT_TICKS                  0
 #define configIDLE_SHOULD_YIELD                 0
 #define configGENERATE_RUN_TIME_STATS           0
+#define configUSE_MUTEXES                       1
 
 /* Memory allocation definitions. */
-#define configSUPPORT_STATIC_ALLOCATION         0
+#define configSUPPORT_STATIC_ALLOCATION         1
 #define configSUPPORT_DYNAMIC_ALLOCATION        1
-#define configTOTAL_HEAP_SIZE                   ((size_t) (8 * 1024))
+#define configTOTAL_HEAP_SIZE                   ((size_t) (128 * 1024))
 
 /* Hook function definitions. */
 #define configUSE_IDLE_HOOK                     0
@@ -101,7 +116,7 @@
 #define configCOMMAND_INT_MAX_OUTPUT_SIZE        2096
 #define configINCLUDE_QUERY_HEAP_COMMAND         1
 
-/* This file is included from assembler files - make sure C code is not included in assembler files. */
+/* This file is included from assembler files - misake sure C code  not included in assembler files. */
 #ifndef __ASSEMBLER__
     void vAssertCalled(const char *pcFile, unsigned long ulLine);
     void vConfigureTickInterrupt(void);
