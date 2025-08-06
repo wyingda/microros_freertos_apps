@@ -1,0 +1,86 @@
+# Copyright (c) 2021 HPMicro
+# SPDX-License-Identifier: BSD-3-Clause
+
+cmake_minimum_required(VERSION 3.13)
+
+if(NOT DEFINED UROS_APP)
+    message(FATAL_ERROR "The CMake varible UROS_APP was not set!")
+endif()
+
+include(ExternalProject)
+
+set(CONFIG_FREERTOS 1)
+
+find_package(hpm-sdk REQUIRED HINTS $ENV{HPM_SDK_BASE})
+
+sdk_compile_definitions(-D__freertos_irq_stack_top=_stack)
+sdk_compile_definitions(-DCONFIG_FREERTOS=1)
+sdk_compile_definitions(-DUSE_NONVECTOR_MODE=1)
+sdk_compile_definitions(-DDISABLE_IRQ_PREEMPTIVE=1)
+
+sdk_inc(inc)
+file(GLOB_RECURSE MIRCO_ROS_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+sdk_src(${MIRCO_ROS_SRC})
+
+sdk_inc(${UROS_APP_FOLDER})
+file(GLOB SRCS ${UROS_APP_FOLDER}/*.c*)
+sdk_app_src(${SRCS})
+
+sdk_inc(${CMAKE_CURRENT_SOURCE_DIR}/lib/FreeRTOS-Plus-POSIX/include)
+sdk_inc(${CMAKE_CURRENT_SOURCE_DIR}/lib/FreeRTOS-Plus-POSIX/include/portable)
+sdk_inc(${CMAKE_CURRENT_SOURCE_DIR}/lib/FreeRTOS-Plus-POSIX/include/portable/empty_portable)
+sdk_src(lib/FreeRTOS-Plus-POSIX/source/FreeRTOS_POSIX_utils.c)
+sdk_src(lib/FreeRTOS-Plus-POSIX/source/FreeRTOS_POSIX_clock.c)
+sdk_src(lib/FreeRTOS-Plus-POSIX/source/FreeRTOS_POSIX_sched.c)
+sdk_src(lib/FreeRTOS-Plus-POSIX/source/FreeRTOS_POSIX_unistd.c)
+sdk_src(lib/FreeRTOS-Plus-POSIX/source/FreeRTOS_POSIX_pthread.c)
+
+set(EXTENSIONS_DIR ${CMAKE_BINARY_DIR}/..)
+set(UROS_DIR       ${CMAKE_BINARY_DIR}/../../../mcu_ws)
+
+set(MICROROS_INCLUDE_DIR ${UROS_DIR}/install/include)
+set(MICROROS_PREFIX ${CMAKE_BINARY_DIR}/libmicroros-prefix)
+
+if(CMAKE_GENERATOR STREQUAL "Unix Makefiles")
+set(submake "$(MAKE)")
+else()
+set(submake "make")
+endif()
+
+ExternalProject_Add(libmicroros
+    PREFIX     ${MICROROS_PREFIX}
+    SOURCE_DIR ${UROS_DIR}
+    BINARY_DIR ${EXTENSIONS_DIR}
+    CONFIGURE_COMMAND ""
+    BUILD_COMMAND
+        ${submake} -f libmicroros.mk
+            CC=${CMAKE_C_COMPILER}
+            AR=${CMAKE_AR}
+            CFLAGS=${CMAKE_C_FLAGS}
+            CXX=${CMAKE_CXX_COMPILER}
+            CXXFLAGS=${CMAKE_CXX_FLAGS}
+            BUILD_DIR=${CMAKE_BINARY_DIR}
+            APP_META=${UROS_APP_FOLDER}/app-colcon.meta
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS ${CMAKE_BINARY_DIR}/libmicroros.a
+    )
+
+file(MAKE_DIRECTORY ${MICROROS_INCLUDE_DIR})
+
+add_library(microros STATIC IMPORTED GLOBAL)
+add_dependencies(microros libmicroros)
+target_link_libraries(microros INTERFACE c)
+
+set_target_properties(microros PROPERTIES IMPORTED_LOCATION             ${CMAKE_BINARY_DIR}/libmicroros.a)
+set_target_properties(microros PROPERTIES INTERFACE_INCLUDE_DIRECTORIES ${MICROROS_INCLUDE_DIR})
+
+set_directory_properties( PROPERTIES ADDITIONAL_MAKE_CLEAN_FILES
+    "${UROS_DIR}/install;${UROS_DIR}/build;${UROS_DIR}/log" )
+
+add_dependencies(${HPM_SDK_LIB} microros)
+target_include_directories(${HPM_SDK_LIB} PUBLIC microros)
+target_link_libraries(${HPM_SDK_LIB} PUBLIC microros)
+
+project(${UROS_APP})
+
+generate_ses_project()
